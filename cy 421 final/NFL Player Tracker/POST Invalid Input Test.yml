@@ -1,0 +1,26 @@
+info:
+  name: POST Invalid Input Test
+  type: http
+
+http:
+  method: POST
+  url: "{{baseUrl}}/api/players"
+  headers:
+    - name: x-api-key
+      value: NFL-Tracker-2026-NewKey
+    - name: Content-Type
+      value: application/json
+  body:
+    type: json
+    data: |-
+      {
+        "name": "Bad Test"
+      }
+  auth: inherit
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true

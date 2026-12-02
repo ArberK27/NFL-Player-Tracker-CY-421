@@ -1,0 +1,18 @@
+info:
+  name: DELETE PLAYER
+  type: http
+
+http:
+  method: DELETE
+  url: "{{baseUrl}}/api/players/14"
+  headers:
+    - name: x-api-key
+      value: NFL-Tracker-2026-NewKey
+  auth: inherit
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true

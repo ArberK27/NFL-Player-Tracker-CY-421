@@ -1,0 +1,16 @@
+vars:
+  - name: baseUrl
+    value: https://nfl-player-tracker-arber-f5e4ctayfta2fdc5.westus-01.azurewebsites.net
+    type: string
+    enabled: true
+
+  - name: apiKey
+    value: YOUR_API_KEY_HERE
+    type: string
+    secret: true
+    enabled: true
+
+  - name: playerId
+    value: 0
+    type: number
+    enabled: true

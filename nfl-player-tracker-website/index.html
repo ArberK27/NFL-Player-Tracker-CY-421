@@ -1,0 +1,492 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NFL Player Tracker</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+
+<header class="header">
+    <div>
+        <p class="label">CY 421 FINAL PROJECT</p>
+        <h1>NFL Player Tracker</h1>
+        <p class="subtitle">
+            Azure Functions • Azure SQL • Key Vault • Logic Apps • Application Insights
+        </p>
+    </div>
+
+    <div id="apiStatus" class="status">
+        Checking API...
+    </div>
+</header>
+
+
+<main>
+
+    <!-- REST API SHOWCASE -->
+    <section class="panel full-width">
+
+        <p class="label">REST API SHOWCASE</p>
+        <h2>API Endpoints</h2>
+
+        <div class="endpoint-grid">
+
+            <div class="endpoint-card">
+                <span class="method get">GET</span>
+
+                <h3>Read Players</h3>
+
+                <code>/api/players</code>
+
+                <p>
+                    Retrieves all players stored in Azure SQL.
+                </p>
+
+                <button onclick="runGet()">
+                    Run GET
+                </button>
+            </div>
+
+
+            <div class="endpoint-card">
+                <span class="method post">POST</span>
+
+                <h3>Create Player</h3>
+
+                <code>/api/players</code>
+
+                <p>
+                    Creates a new NFL player in the database.
+                </p>
+
+                <button onclick="scrollToCreate()">
+                    Create Player
+                </button>
+            </div>
+
+
+            <div class="endpoint-card">
+                <span class="method put">PUT</span>
+
+                <h3>Update Player</h3>
+
+                <code>/api/players/{id}</code>
+
+                <p>
+                    Updates an existing player's information.
+                </p>
+
+                <button onclick="showPutHelp()">
+                    Show PUT
+                </button>
+            </div>
+
+
+            <div class="endpoint-card">
+                <span class="method patch">PATCH</span>
+
+                <h3>Validate Players</h3>
+
+                <code>/api/players/validate</code>
+
+                <p>
+                    Validates jersey numbers and disables invalid players.
+                </p>
+
+                <button onclick="runPatch()">
+                    Run PATCH
+                </button>
+            </div>
+
+
+            <div class="endpoint-card">
+                <span class="method delete">DELETE</span>
+
+                <h3>Delete Player</h3>
+
+                <code>/api/players/{id}</code>
+
+                <p>
+                    Deletes a selected player from Azure SQL.
+                </p>
+
+                <button onclick="showDeleteHelp()">
+                    Show DELETE
+                </button>
+            </div>
+
+        </div>
+
+    </section>
+
+
+    <!-- LIVE PLAYERS -->
+    <section class="panel full-width">
+
+        <div class="section-header">
+
+            <div>
+                <p class="label">LIVE DATA</p>
+                <h2>Players</h2>
+            </div>
+
+            <button onclick="runGet()">
+                Refresh Players
+            </button>
+
+        </div>
+
+
+        <p id="message"></p>
+
+
+        <table>
+
+            <thead>
+
+                <tr>
+                    <th>ID</th>
+                    <th>Name</th>
+                    <th>Team</th>
+                    <th>Position</th>
+                    <th>#</th>
+                    <th>Status</th>
+                    <th>Actions</th>
+                </tr>
+
+            </thead>
+
+
+            <tbody id="playerTable">
+
+                <tr>
+                    <td colspan="7">
+                        Loading players...
+                    </td>
+                </tr>
+
+            </tbody>
+
+        </table>
+
+    </section>
+
+
+    <!-- POST FORM -->
+    <section id="createSection" class="panel">
+
+        <p class="label">POST REQUEST</p>
+
+        <h2>Add Player</h2>
+
+
+        <form id="createForm">
+
+            <input
+                id="playerName"
+                type="text"
+                placeholder="Player Name"
+                required
+            >
+
+
+            <input
+                id="playerTeam"
+                type="text"
+                placeholder="Team"
+                required
+            >
+
+
+            <input
+                id="playerPosition"
+                type="text"
+                placeholder="Position"
+                required
+            >
+
+
+            <input
+                id="playerNumber"
+                type="number"
+                placeholder="Jersey Number"
+                required
+            >
+
+
+            <button type="submit">
+                Create Player
+            </button>
+
+        </form>
+
+    </section>
+
+
+    <!-- VALIDATION INFO -->
+    <section class="panel">
+
+        <p class="label">PATCH VALIDATION</p>
+
+        <h2>Validation Rule</h2>
+
+        <p>
+            If a player's jersey number is below 0 or above 99,
+            the validation endpoint changes
+            <code>active</code>
+            to false.
+        </p>
+
+
+        <div class="result-row">
+
+            <span>
+                Last Updated Count
+            </span>
+
+            <strong id="validationCount">
+                —
+            </strong>
+
+        </div>
+
+
+        <div class="result-row">
+
+            <span>
+                Last Validation
+            </span>
+
+            <strong id="validationTime">
+                Not run yet
+            </strong>
+
+        </div>
+
+    </section>
+
+
+    <!-- API INSPECTOR -->
+    <section class="panel full-width">
+
+        <p class="label">REQUEST INSPECTOR</p>
+
+        <h2>Live API Activity</h2>
+
+
+        <div class="inspector">
+
+            <div>
+                <span>Method</span>
+                <strong id="lastMethod">—</strong>
+            </div>
+
+
+            <div>
+                <span>Endpoint</span>
+                <code id="lastEndpoint">
+                    —
+                </code>
+            </div>
+
+
+            <div>
+                <span>Status</span>
+                <strong id="lastStatus">
+                    —
+                </strong>
+            </div>
+
+
+            <pre id="responseOutput">
+Run an API action to display the JSON response.
+            </pre>
+
+        </div>
+
+    </section>
+
+
+    <!-- CLOUD ARCHITECTURE -->
+    <section class="panel full-width">
+
+        <p class="label">CLOUD ARCHITECTURE</p>
+
+        <h2>Azure Services</h2>
+
+
+        <div class="service-grid">
+
+            <div class="service-card">
+                <h3>Azure Functions</h3>
+                <p>
+                    Hosts the Python REST API.
+                </p>
+            </div>
+
+
+            <div class="service-card">
+                <h3>Azure SQL</h3>
+                <p>
+                    Stores player data permanently.
+                </p>
+            </div>
+
+
+            <div class="service-card">
+                <h3>Key Vault</h3>
+                <p>
+                    Stores the API key securely.
+                </p>
+            </div>
+
+
+            <div class="service-card">
+                <h3>Logic App</h3>
+                <p>
+                    Automatically runs player validation.
+                </p>
+            </div>
+
+
+            <div class="service-card">
+                <h3>Application Insights</h3>
+                <p>
+                    Tracks requests, errors, and telemetry.
+                </p>
+            </div>
+
+
+            <div class="service-card">
+                <h3>Azure Dashboard</h3>
+                <p>
+                    Shows health, security, SQL, and automation metrics.
+                </p>
+            </div>
+
+        </div>
+
+    </section>
+
+
+    <!-- SECURITY -->
+    <section class="panel full-width">
+
+        <p class="label">SECURITY</p>
+
+        <h2>No API Key in Browser Code</h2>
+
+
+        <div class="architecture-flow">
+
+            <span>
+                Browser
+            </span>
+
+            →
+
+            <span>
+                Local Python Proxy
+            </span>
+
+            →
+
+            <span>
+                Azure Function API
+            </span>
+
+            →
+
+            <span>
+                Azure SQL
+            </span>
+
+        </div>
+
+
+        <p>
+            The Python proxy reads the API key from an environment variable.
+            The browser never receives the API key.
+        </p>
+
+    </section>
+
+
+</main>
+
+
+<!-- PUT MODAL -->
+<dialog id="editDialog">
+
+    <form id="editForm">
+
+        <h2>PUT Request</h2>
+
+        <p>
+            Update Player
+        </p>
+
+
+        <input
+            id="editPlayerId"
+            type="hidden"
+        >
+
+
+        <label>
+            Team
+        </label>
+
+        <input
+            id="editTeam"
+            type="text"
+            required
+        >
+
+
+        <label>
+            Jersey Number
+        </label>
+
+        <input
+            id="editNumber"
+            type="number"
+            required
+        >
+
+
+        <div class="dialog-buttons">
+
+            <button
+                type="button"
+                onclick="closeEdit()"
+            >
+                Cancel
+            </button>
+
+
+            <button type="submit">
+                Run PUT
+            </button>
+
+        </div>
+
+    </form>
+
+</dialog>
+
+
+<footer>
+
+    CY 421 Cloud Computing • NFL Player Tracker
+
+</footer>
+
+
+<script src="app.js"></script>
+
+</body>
+</html>

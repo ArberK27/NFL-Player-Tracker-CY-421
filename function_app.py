@@ -2,19 +2,47 @@ import azure.functions as func
 import json
 import os
 import functools
+import logging
+from datetime import datetime, timezone
 
+from microsoft.opentelemetry import use_microsoft_opentelemetry
+from azure.identity import DefaultAzureCredential
+from azure.keyvault.secrets import SecretClient
 from repository import Repository
 
+
+# --------------------------------------------------
+# Application setup
+# --------------------------------------------------
 
 app = func.FunctionApp(http_auth_level=func.AuthLevel.ANONYMOUS)
 
 
+# --------------------------------------------------
+# Application Insights / OpenTelemetry setup
+# --------------------------------------------------
+
+telemetry_logger = logging.getLogger("nfl-player-tracker")
+telemetry_logger.setLevel(logging.INFO)
+
+use_microsoft_opentelemetry(
+    enable_azure_monitor=True,
+    logger_name="nfl-player-tracker"
+)
+
+
+# --------------------------------------------------
 # Custom authentication error
+# --------------------------------------------------
+
 class AuthError(Exception):
     pass
 
 
+# --------------------------------------------------
 # Wrapper to handle authentication and unexpected errors
+# --------------------------------------------------
+
 def handle_exceptions(handler):
 
     @functools.wraps(handler)
@@ -31,6 +59,8 @@ def handle_exceptions(handler):
             )
 
         except Exception:
+            logging.exception("UNHANDLED ERROR")
+
             return func.HttpResponse(
                 json.dumps({"error": "Internal Server Error"}),
                 status_code=500,
@@ -40,118 +70,83 @@ def handle_exceptions(handler):
     return wrapper
 
 
-# Check the API key
+# --------------------------------------------------
+# Azure Key Vault setup
+# --------------------------------------------------
+
+KEY_VAULT_URL = os.environ.get("KEY_VAULT_URL")
+SECRET_NAME = "NFLPlayerTrackerApiKey"
+
+
+# DefaultAzureCredential will:
+# - Use Azure CLI when running locally
+# - Use Managed Identity when deployed to Azure
+credential = DefaultAzureCredential(
+    exclude_environment_credential=True,
+    exclude_workload_identity_credential=True,
+    exclude_shared_token_cache_credential=True,
+    exclude_visual_studio_code_credential=True,
+    exclude_powershell_credential=True,
+    exclude_developer_cli_credential=True,
+    exclude_broker_credential=True,
+    process_timeout=60
+)
+
+
+secret_client = SecretClient(
+    vault_url=KEY_VAULT_URL,
+    credential=credential
+)
+
+
+# --------------------------------------------------
+# Check API key
+# --------------------------------------------------
+
 def validate_api_key(req):
 
-    correct_key = os.environ.get("API_KEY")
+    # Get the correct API key from Azure Key Vault
+    secret = secret_client.get_secret(SECRET_NAME)
+    correct_key = secret.value
+
+    # Get the API key sent by the user
     given_key = req.headers.get("x-api-key")
 
-    if not correct_key or given_key != correct_key:
+    # Reject missing or incorrect API keys
+    if not given_key or given_key != correct_key:
         raise AuthError("Unauthorized")
 
 
-# Create one repository for the application
+# --------------------------------------------------
+# Repository
+# --------------------------------------------------
+
 repository = Repository()
 
 
-# Add starting NFL players
+# --------------------------------------------------
+# GET all NFL players
+# --------------------------------------------------
 
-repository.create({
-    "name": "Jaxson Dart",
-    "team": "New York Giants",
-    "position": "QB",
-    "number": 6,
-    "active": True
-})
-
-repository.create({
-    "name": "Jalen Hurts",
-    "team": "Philadelphia Eagles",
-    "position": "QB",
-    "number": 1,
-    "active": True
-})
-
-repository.create({
-    "name": "Josh Allen",
-    "team": "Buffalo Bills",
-    "position": "QB",
-    "number": 17,
-    "active": True
-})
-
-repository.create({
-    "name": "Lamar Jackson",
-    "team": "Baltimore Ravens",
-    "position": "QB",
-    "number": 8,
-    "active": True
-})
-
-repository.create({
-    "name": "Patrick Mahomes",
-    "team": "Kansas City Chiefs",
-    "position": "QB",
-    "number": 15,
-    "active": True
-})
-
-repository.create({
-    "name": "Joe Burrow",
-    "team": "Cincinnati Bengals",
-    "position": "QB",
-    "number": 9,
-    "active": True
-})
-
-repository.create({
-    "name": "Justin Jefferson",
-    "team": "Minnesota Vikings",
-    "position": "WR",
-    "number": 18,
-    "active": True
-})
-
-repository.create({
-    "name": "CeeDee Lamb",
-    "team": "Dallas Cowboys",
-    "position": "WR",
-    "number": 88,
-    "active": True
-})
-
-repository.create({
-    "name": "Saquon Barkley",
-    "team": "Philadelphia Eagles",
-    "position": "RB",
-    "number": 26,
-    "active": True
-})
-
-repository.create({
-    "name": "Travis Kelce",
-    "team": "Kansas City Chiefs",
-    "position": "TE",
-    "number": 87,
-    "active": True
-})
-
-
-# Get all NFL players
 @app.route(route="players", methods=["GET"])
 @handle_exceptions
 def get_players(req: func.HttpRequest) -> func.HttpResponse:
 
     validate_api_key(req)
 
+    players = repository.get_all()
+
     return func.HttpResponse(
-        json.dumps(repository.get_all()),
+        json.dumps(players),
         status_code=200,
         mimetype="application/json"
     )
 
 
-# Create a new NFL player
+# --------------------------------------------------
+# POST - Create a new NFL player
+# --------------------------------------------------
+
 @app.route(route="players", methods=["POST"])
 @handle_exceptions
 def create_player(req: func.HttpRequest) -> func.HttpResponse:
@@ -176,12 +171,13 @@ def create_player(req: func.HttpRequest) -> func.HttpResponse:
         or "number" not in data
     ):
         return func.HttpResponse(
-            json.dumps({"error": "Missing required player information"}),
+            json.dumps({
+                "error": "Missing required player information"
+            }),
             status_code=400,
             mimetype="application/json"
         )
 
-    # Create the player through the repository
     new_player = repository.create(data)
 
     return func.HttpResponse(
@@ -191,7 +187,10 @@ def create_player(req: func.HttpRequest) -> func.HttpResponse:
     )
 
 
-# Update an existing NFL player
+# --------------------------------------------------
+# PUT - Update an existing NFL player
+# --------------------------------------------------
+
 @app.route(route="players/{player_id}", methods=["PUT"])
 @handle_exceptions
 def update_player(req: func.HttpRequest) -> func.HttpResponse:
@@ -209,7 +208,6 @@ def update_player(req: func.HttpRequest) -> func.HttpResponse:
             mimetype="application/json"
         )
 
-    # Update the player through the repository
     player = repository.update(player_id, data)
 
     if player is None:
@@ -226,7 +224,10 @@ def update_player(req: func.HttpRequest) -> func.HttpResponse:
     )
 
 
-# Delete an NFL player
+# --------------------------------------------------
+# DELETE - Delete an NFL player
+# --------------------------------------------------
+
 @app.route(route="players/{player_id}", methods=["DELETE"])
 @handle_exceptions
 def delete_player(req: func.HttpRequest) -> func.HttpResponse:
@@ -243,7 +244,6 @@ def delete_player(req: func.HttpRequest) -> func.HttpResponse:
             mimetype="application/json"
         )
 
-    # Delete the player through the repository
     deleted = repository.delete(player_id)
 
     if not deleted:
@@ -255,6 +255,39 @@ def delete_player(req: func.HttpRequest) -> func.HttpResponse:
 
     return func.HttpResponse(
         json.dumps({"message": "Player deleted"}),
+        status_code=200,
+        mimetype="application/json"
+    )
+
+
+# --------------------------------------------------
+# PATCH - Validate all NFL players
+# --------------------------------------------------
+
+@app.route(route="players/validate", methods=["PATCH"])
+@handle_exceptions
+def validate_players(req: func.HttpRequest) -> func.HttpResponse:
+
+    validate_api_key(req)
+
+    updated_count = repository.validate_players()
+
+    timestamp = datetime.now(timezone.utc).isoformat()
+
+    # Custom Application Insights event
+    telemetry_logger.info(
+        "NFL player validation completed",
+        extra={
+            "microsoft.custom_event.name": "ValidationTriggered",
+            "updatedCount": updated_count
+        }
+    )
+
+    return func.HttpResponse(
+        json.dumps({
+            "updatedCount": updated_count,
+            "timestamp": timestamp
+        }),
         status_code=200,
         mimetype="application/json"
     )

@@ -1,0 +1,34 @@
+info:
+  name: GET ALL PLAYERS
+  type: http
+  seq: 1
+
+http:
+  method: GET
+  url: "{{baseUrl}}/api/players"
+  headers:
+    - name: x-api-key
+      value: NFL-Tracker-2026-NewKey
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("Saved player exists in GET response", function () {
+            const body = res.getBody();
+            const playerId = Number(bru.getEnvVar("playerId"));
+
+            const foundPlayer = body.find(
+                player => player.id === playerId
+            );
+
+            expect(foundPlayer).to.not.equal(undefined);
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true

@@ -1,0 +1,27 @@
+info:
+  name: PUT Update Player
+  type: http
+
+http:
+  method: PUT
+  url: "{{baseUrl}}/api/players/14"
+  headers:
+    - name: x-api-key
+      value: NFL-Tracker-2026-NewKey
+    - name: Content-Type
+      value: application/json
+  body:
+    type: json
+    data: |-
+      {
+        "team": "Buffalo Bills",
+        "number": 14
+      }
+  auth: inherit
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true

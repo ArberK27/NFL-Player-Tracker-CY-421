@@ -1,0 +1,20 @@
+info:
+  name: PATCH VALIDATE PLAYERS
+  type: http
+
+http:
+  method: PATCH
+  url: "{{baseUrl}}/api/players/validate"
+  headers:
+    - name: x-api-key
+      value: NFL-Tracker-2026-NewKey
+    - name: Content-Type
+      value: application/json
+  auth: inherit
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true

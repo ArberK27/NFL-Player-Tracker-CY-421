@@ -1,0 +1,9 @@
+{
+  "IsEncrypted": false,
+  "Values": {
+    "AzureWebJobsStorage": "",
+    "FUNCTIONS_WORKER_RUNTIME": "python",
+    "SQL_CONNECTION_STRING": "Server=YOUR_SERVER.database.windows.net;Database=YOUR_DATABASE;Authentication=ActiveDirectoryDefault;Encrypt=yes;TrustServerCertificate=no;",
+    "KEY_VAULT_URL": "https://YOUR-KEY-VAULT.vault.azure.net/"
+  }
+}

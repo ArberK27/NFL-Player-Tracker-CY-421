@@ -1,0 +1,58 @@
+info:
+  name: POST CREATE PLAYER
+  type: http
+  seq: 1
+
+http:
+  method: POST
+  url: "{{baseUrl}}/api/players"
+  headers:
+    - name: x-api-key
+      value: NFL-Tracker-2026-NewKey
+    - name: Content-Type
+      value: application/json
+  body:
+    type: json
+    data: |-
+      {
+        "name": "Demo Player",
+        "team": "New York Jets",
+        "position": "QB",
+        "number": 12,
+        "active": true
+      }
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: after-response
+      code: |-
+        const body = res.getBody();
+
+        if (body && body.id) {
+            bru.setEnvVar("playerId", body.id);
+        }
+    - type: tests
+      code: |-
+        test("Status is 201 Created", function () {
+            expect(res.getStatus()).to.equal(201);
+        });
+
+        test("Response contains a player ID", function () {
+            const body = res.getBody();
+
+            expect(body).to.have.property("id");
+        });
+
+        test("Player name is Demo Player", function () {
+            const body = res.getBody();
+
+            expect(body.name).to.equal("Demo Player");
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
